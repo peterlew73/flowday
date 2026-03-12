@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FlowDay">
+<meta name="theme-color" content="#7c3aed">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-startup-image" href="icon-512.png">
+<title>FlowDay – Twoja Produktywność</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #111120;
+    --surface2: #161628;
+    --border: rgba(255,255,255,0.07);
+    --accent1: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --accent4: #10b981;
+    --accent5: #f43f5e;
+    --text: #f0f0ff;
+    --muted: #6b7280;
+    --glow1: rgba(124,58,237,0.4);
+    /* iOS safe areas */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+    position: relative;
+    /* Prevent iOS rubber-band overscroll showing white */
+    overscroll-behavior: none;
+  }
+
+  /* Ambient orbs */
+  body::before {
+    content: '';
+    position: fixed;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(124,58,237,0.14) 0%, transparent 70%);
+    top: -100px; left: -100px;
+    pointer-events: none; z-index: 0;
+    animation: pulse 8s ease-in-out infinite alternate;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(6,182,212,0.1) 0%, transparent 70%);
+    bottom: 50px; right: -80px;
+    pointer-events: none; z-index: 0;
+    animation: pulse 10s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes pulse {
+    from { transform: scale(1); opacity: 0.7; }
+    to { transform: scale(1.3); opacity: 1; }
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    position: relative; z-index: 1;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 90px) calc(var(--sal) + 16px);
+  }
+
+  /* ── BOTTOM NAV (iOS style) ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(10,10,18,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    padding-bottom: var(--sab);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 8px;
+    cursor: pointer;
+    gap: 4px;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s;
+  }
+  .nav-item:active { opacity: 0.6; }
+  .nav-icon { font-size: 1.4rem; line-height: 1; }
+  .nav-lbl { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.3px; color: var(--muted); text-transform: uppercase; }
+  .nav-item.active .nav-lbl { color: var(--accent1); }
+  .nav-item.active .nav-icon { filter: drop-shadow(0 0 6px rgba(124,58,237,0.8)); }
+
+  /* ── PAGES ── */
+  .page { display: none; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-top: 4px;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.7rem;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -1px;
+  }
+  .logo span { font-weight: 400; opacity: 0.6; }
+  .date-display { text-align: right; font-family: 'Syne', sans-serif; }
+  .date-day {
+    font-size: 1.8rem; font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, var(--accent3), var(--accent5));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .date-info { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── HERO CARD ── */
+  .hero-card {
+    background: linear-gradient(135deg, rgba(124,58,237,0.22), rgba(6,182,212,0.1));
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 22px;
+    padding: 22px 22px 18px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%);
+    transform: translate(30%, -30%);
+    pointer-events: none;
+  }
+  .hero-label {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 3px;
+    color: var(--accent2); font-weight: 600; margin-bottom: 6px;
+  }
+  .hero-score {
+    font-family: 'Syne', sans-serif; font-size: 3.2rem; font-weight: 800; line-height: 1; margin-bottom: 3px;
+  }
+  .hero-score span { font-size: 1.1rem; color: var(--muted); font-weight: 400; }
+  .hero-msg { color: var(--muted); font-size: 0.82rem; margin-bottom: 16px; }
+
+  /* Progress bar */
+  .master-bar-track { height: 10px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+  .master-bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent4));
+    background-size: 200% 100%;
+    animation: shimmer 3s linear infinite;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 0 12px var(--glow1);
+  }
+  @keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+  .bar-labels { display:flex; justify-content:space-between; font-size:0.68rem; color:var(--muted); margin-top:5px; }
+
+  /* ── STATS ROW ── */
+  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 10px; text-align: center;
+  }
+  .stat-num { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; line-height:1; margin-bottom:3px; }
+  .stat-lbl { font-size:0.65rem; color:var(--muted); }
+  .c1{color:var(--accent4)} .c2{color:var(--accent5)} .c3{color:var(--accent3)}
+
+  /* ── SECTION HEAD ── */
+  .section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; margin-top:20px; }
+  .section-title { font-family:'Syne',sans-serif; font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--muted); }
+  .add-btn {
+    display:flex; align-items:center; gap:5px;
+    background: linear-gradient(135deg, var(--accent1), rgba(124,58,237,0.7));
+    border:none; border-radius:10px; color:#fff;
+    font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:600;
+    padding:8px 14px; cursor:pointer; transition:all 0.15s;
+    box-shadow: 0 0 16px var(--glow1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .add-btn:active { transform:scale(0.95); }
+
+  /* ── ADD FORM ── */
+  .add-form {
+    background:var(--surface2); border:1px solid rgba(124,58,237,0.3);
+    border-radius:16px; padding:14px; margin-bottom:12px;
+    display:none; flex-direction:column; gap:10px;
+    animation: slideDown 0.2s ease;
+  }
+  .add-form.open { display:flex; }
+  @keyframes slideDown { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+  .add-form input, .add-form select {
+    background:rgba(255,255,255,0.05); border:1px solid var(--border);
+    border-radius:10px; color:var(--text);
+    font-family:'DM Sans',sans-serif; font-size:1rem; /* 16px+ to prevent iOS zoom */
+    padding:12px 14px; outline:none; width:100%;
+    -webkit-appearance:none; appearance:none;
+  }
+  .add-form input:focus,.add-form select:focus { border-color:var(--accent1); }
+  .add-form input::placeholder { color:var(--muted); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .confirm-btn {
+    background:linear-gradient(135deg,var(--accent4),#059669);
+    border:none; border-radius:10px; color:#fff;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem;
+    padding:13px; cursor:pointer; width:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .confirm-btn:active { transform:scale(0.97); }
+
+  /* ── CATEGORY FILTER ── */
+  .categories { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; scrollbar-width:none; }
+  .categories::-webkit-scrollbar { display:none; }
+  .cat-pill {
+    padding:6px 12px; border-radius:99px; font-size:0.72rem; font-weight:600;
+    cursor:pointer; border:1px solid transparent; white-space:nowrap; transition:all 0.2s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .cat-pill:active { transform:scale(0.95); }
+  .cat-pill.active { border-color:currentColor; }
+  .cat-all{background:rgba(124,58,237,0.12);color:var(--accent1)}
+  .cat-all.active{background:rgba(124,58,237,0.28)}
+  .cat-praca{background:rgba(6,182,212,0.1);color:var(--accent2)}
+  .cat-praca.active{background:rgba(6,182,212,0.24)}
+  .cat-zdrowie{background:rgba(16,185,129,0.1);color:var(--accent4)}
+  .cat-zdrowie.active{background:rgba(16,185,129,0.24)}
+  .cat-dom{background:rgba(245,158,11,0.1);color:var(--accent3)}
+  .cat-dom.active{background:rgba(245,158,11,0.24)}
+  .cat-osobiste{background:rgba(244,63,94,0.1);color:var(--accent5)}
+  .cat-osobiste.active{background:rgba(244,63,94,0.24)}
+
+  /* ── TASK CARDS ── */
+  .tasks { display:flex; flex-direction:column; gap:8px; }
+  .task-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:14px 14px; display:flex; align-items:center; gap:12px;
+    position:relative; overflow:hidden;
+    transition: transform 0.2s, opacity 0.3s;
+    animation: cardIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    -webkit-tap-highlight-color:transparent;
+    cursor:pointer;
+  }
+  .task-card::before {
+    content:''; position:absolute; left:0;top:0;bottom:0; width:3px; border-radius:3px 0 0 3px;
+  }
+  .task-card[data-cat="praca"]::before{background:var(--accent2)}
+  .task-card[data-cat="zdrowie"]::before{background:var(--accent4)}
+  .task-card[data-cat="dom"]::before{background:var(--accent3)}
+  .task-card[data-cat="osobiste"]::before{background:var(--accent5)}
+  .task-card[data-cat="inne"]::before{background:var(--muted)}
+  .task-card:active { transform:scale(0.98); }
+  .task-card.done { opacity:0.55; }
+  .task-card.done .task-name { text-decoration:line-through; color:var(--muted); }
+  @keyframes cardIn { from{opacity:0;transform:translateY(10px) scale(0.97)} to{opacity:1;transform:none} }
+
+  /* Checkbox */
+  .check-wrap { position:relative; flex-shrink:0; }
+  .check-input { position:absolute; opacity:0; width:0; height:0; }
+  .check-box {
+    width:28px; height:28px; border-radius:8px;
+    border:2px solid rgba(255,255,255,0.15);
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.03);
+    transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .check-input:checked ~ .check-box {
+    background:linear-gradient(135deg,var(--accent1),var(--accent2));
+    border-color:transparent;
+    box-shadow:0 0 12px var(--glow1);
+    transform:scale(1.1);
+  }
+  .check-icon { opacity:0; transform:scale(0); transition:all 0.2s 0.05s; }
+  .check-input:checked ~ .check-box .check-icon { opacity:1; transform:scale(1); }
+
+  .task-info { flex:1; min-width:0; }
+  .task-name { font-size:0.92rem; font-weight:500; margin-bottom:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .task-meta { display:flex; align-items:center; gap:6px; }
+  .task-cat-badge {
+    padding:2px 7px; border-radius:99px; font-weight:600; font-size:0.6rem;
+    letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .badge-praca{background:rgba(6,182,212,0.15);color:var(--accent2)}
+  .badge-zdrowie{background:rgba(16,185,129,0.15);color:var(--accent4)}
+  .badge-dom{background:rgba(245,158,11,0.15);color:var(--accent3)}
+  .badge-osobiste{background:rgba(244,63,94,0.15);color:var(--accent5)}
+  .badge-inne{background:rgba(107,114,128,0.2);color:var(--muted)}
+
+  .task-pri { font-size:0.7rem; }
+
+  .delete-btn {
+    background:none; border:none; color:var(--muted); cursor:pointer;
+    font-size:1rem; padding:6px; border-radius:8px; flex-shrink:0;
+    transition:all 0.2s; -webkit-tap-highlight-color:transparent;
+  }
+  .delete-btn:active { color:var(--accent5); background:rgba(244,63,94,0.15); transform:scale(0.9); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align:center; padding:36px 20px; color:var(--muted); }
+  .empty-icon { font-size:2.8rem; margin-bottom:10px; opacity:0.45; }
+  .empty-text { font-size:0.85rem; line-height:1.5; }
+
+  /* ── STATS PAGE ── */
+  .chart-section {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; padding:20px; margin-bottom:14px;
+  }
+  .chart-title { font-family:'Syne',sans-serif; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--muted); margin-bottom:16px; }
+
+  /* Donut */
+  .donut-row { display:grid; grid-template-columns:140px 1fr; gap:16px; align-items:center; }
+  .donut-wrap { position:relative; width:130px; height:130px; }
+  .donut-svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .donut-track { fill:none; stroke:rgba(255,255,255,0.05); stroke-width:16; }
+  .donut-fill {
+    fill:none; stroke-width:16; stroke-linecap:round;
+    stroke:url(#donutGrad); stroke-dasharray:408; stroke-dashoffset:408;
+    transition:stroke-dashoffset 1s cubic-bezier(0.34,1.56,0.64,1);
+    filter:drop-shadow(0 0 6px rgba(124,58,237,0.6));
+  }
+  .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut-pct {
+    font-family:'Syne',sans-serif; font-size:1.7rem; font-weight:800; line-height:1;
+    background:linear-gradient(135deg,var(--accent1),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .donut-sub { font-size:0.6rem; color:var(--muted); margin-top:2px; }
+  .donut-legend { display:flex; flex-direction:column; gap:8px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:0.78rem; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .legend-name { flex:1; color:var(--text); font-size:0.75rem; }
+  .legend-count { font-family:'Syne',sans-serif; font-weight:700; font-size:0.8rem; }
+
+  .cat-bars { display:flex; flex-direction:column; gap:12px; }
+  .cat-bar-head { display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:5px; }
+  .cat-bar-track { height:7px; background:rgba(255,255,255,0.05); border-radius:99px; overflow:hidden; }
+  .cat-bar-fill { height:100%; border-radius:99px; transition:width 1s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* ── STREAK CARD ── */
+  .streak-card {
+    background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(244,63,94,0.08));
+    border:1px solid rgba(245,158,11,0.22); border-radius:18px;
+    padding:18px 20px; display:flex; align-items:center; gap:14px; margin-bottom:14px;
+  }
+  .streak-emoji { font-size:2rem; }
+  .streak-text h3 { font-family:'Syne',sans-serif; font-weight:800; font-size:0.95rem; margin-bottom:2px; }
+  .streak-text p { color:var(--muted); font-size:0.78rem; }
+
+  /* ── INSTALL BANNER ── */
+  .install-banner {
+    display:none;
+    background:linear-gradient(135deg,rgba(124,58,237,0.2),rgba(6,182,212,0.1));
+    border:1px solid rgba(124,58,237,0.3); border-radius:16px;
+    padding:14px 16px; margin-bottom:14px; align-items:center; gap:12px;
+  }
+  .install-banner.show { display:flex; }
+  .install-txt { flex:1; font-size:0.8rem; }
+  .install-txt strong { display:block; font-family:'Syne',sans-serif; font-weight:700; margin-bottom:2px; }
+  .install-txt span { color:var(--muted); font-size:0.72rem; }
+  .install-close { background:none; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; padding:4px; }
+</style>
+</head>
+<body>
+
+<!-- ── PAGE: GŁÓWNA ── -->
+<div class="page active" id="page-home">
+  <div class="app">
+    <header>
+      <div>
+        <div class="logo">Flow<span>Day</span></div>
+        <div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">Tracker produktywności</div>
+      </div>
+      <div class="date-display">
+        <div class="date-day" id="dateDay">—</div>
+        <div class="date-info" id="dateInfo">—</div>
+      </div>
+    </header>
+
+    <!-- Install banner (iOS) -->
+    <div class="install-banner" id="installBanner">
+      <div style="font-size:1.5rem">📲</div>
+      <div class="install-txt">
+        <strong>Dodaj do ekranu głównego</strong>
+        <span>Dotknij <b>Udostępnij</b> → <b>Dodaj do ekranu</b>, aby używać jak aplikacji.</span>
+      </div>
+      <button class="install-close" onclick="dismissBanner()">✕</button>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero-card">
+      <div class="hero-label">📊 Postęp dzisiejszy</div>
+      <div class="hero-score"><span id="doneCount">0</span> <span>/ <span id="totalCount">0</span> zadań</span></div>
+      <div class="hero-msg" id="heroMsg">Zacznij dodawać swoje zadania na dziś!</div>
+      <div class="master-bar-track">
+        <div class="master-bar-fill" id="masterBar" style="width:0%"></div>
+      </div>
+      <div class="bar-labels"><span>0%</span><span id="barPct">0%</span><span>100%</span></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num c1" id="statDone">0</div><div class="stat-lbl">✅ Ukończone</div></div>
+      <div class="stat-card"><div class="stat-num c2" id="statLeft">0</div><div class="stat-lbl">⏳ Pozostałe</div></div>
+      <div class="stat-card"><div class="stat-num c3" id="statPct">0%</div><div class="stat-lbl">🎯 Wynik</div></div>
+    </div>
+
+    <!-- Tasks section -->
+    <div class="section-head">
+      <div class="section-title">Zadania</div>
+      <button class="add-btn" onclick="toggleForm()">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Dodaj
+      </button>
+    </div>
+
+    <!-- Form -->
+    <div class="add-form" id="addForm">
+      <input type="text" id="taskNameInput" placeholder="Nazwa zadania..." maxlength="80" autocomplete="off" autocorrect="on" />
+      <div class="form-row">
+        <select id="taskCatInput">
+          <option value="praca">💼 Praca</option>
+          <option value="zdrowie">🏃 Zdrowie</option>
+          <option value="dom">🏠 Dom</option>
+          <option value="osobiste">⭐ Osobiste</option>
+          <option value="inne">📌 Inne</option>
+        </select>
+        <select id="taskPriInput">
+          <option value="wysoki">🔴 Wysoki</option>
+          <option value="sredni" selected>🟡 Średni</option>
+          <option value="niski">🟢 Niski</option>
+        </select>
+      </div>
+      <button class="confirm-btn" onclick="addTask()">Dodaj zadanie ✓</button>
+    </div>
+
+    <!-- Filter pills -->
+    <div class="categories">
+      <div class="cat-pill cat-all active" onclick="filterCat('all',this)">Wszystkie</div>
+      <div class="cat-pill cat-praca" onclick="filterCat('praca',this)">💼 Praca</div>
+      <div class="cat-pill cat-zdrowie" onclick="filterCat('zdrowie',this)">🏃 Zdrowie</div>
+      <div class="cat-pill cat-dom" onclick="filterCat('dom',this)">🏠 Dom</div>
+      <div class="cat-pill cat-osobiste" onclick="filterCat('osobiste',this)">⭐ Osobiste</div>
+    </div>
+
+    <!-- Task list -->
+    <div class="tasks" id="taskList"></div>
+  </div>
+</div>
+
+<!-- ── PAGE: STATYSTYKI ── -->
+<div class="page" id="page-stats">
+  <div class="app">
+    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;margin-bottom:20px;padding-top:4px;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+      Statystyki
+    </div>
+
+    <div class="streak-card" id="streakCard">
+      <div class="streak-emoji" id="streakEmoji">🌱</div>
+      <div class="streak-text">
+        <h3 id="streakTitle">Zacznij swój dzień!</h3>
+        <p id="streakSub">Dodaj pierwsze zadanie.</p>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-title">📈 Ogólny postęp</div>
+      <div class="donut-row">
+        <div class="donut-wrap">
+          <svg class="donut-svg" viewBox="0 0 140 140">
+            <defs>
+              <linearGradient id="donutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7c3aed"/>
+                <stop offset="50%" stop-color="#06b6d4"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <circle class="donut-track" cx="70" cy="70" r="65"/>
+            <circle class="donut-fill" id="donutFill" cx="70" cy="70" r="65"/>
+          </svg>
+          <div class="donut-center">
+            <div class="donut-pct" id="donutPct">0%</div>
+            <div class="donut-sub">ukończone</div>
+          </div>
+        </div>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-title">🏷️ Według kategorii</div>
+      <div class="cat-bars" id="catBars"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── BOTTOM NAV ── -->
+<nav class="bottom-nav">
+  <div class="nav-item active" id="nav-home" onclick="showPage('home')">
+    <div class="nav-icon">📋</div>
+    <div class="nav-lbl">Zadania</div>
+  </div>
+  <div class="nav-item" id="nav-stats" onclick="showPage('stats')">
+    <div class="nav-icon">📊</div>
+    <div class="nav-lbl">Statystyki</div>
+  </div>
+</nav>
+
+<script>
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // ── DATA ──
+  const STORAGE_KEY = 'flowday_tasks_v2';
+  const MSGS = [
+    "Zacznij swój dzień od małego kroku! 🚀",
+    "Jeden krok wprzód – zaczynasz! 🌱",
+    "Dobry start! Kontynuuj tak dalej! 💪",
+    "Świetnie Ci idzie! Jesteś w połowie! ⚡",
+    "Niesamowity wynik! Już prawie wszystko! 🔥",
+    "Perfekcja! Ukończyłeś wszystkie zadania! 🏆"
+  ];
+  const CAT_COLORS = { praca:'#06b6d4', zdrowie:'#10b981', dom:'#f59e0b', osobiste:'#f43f5e', inne:'#6b7280' };
+  const CAT_LABELS = { praca:'💼 Praca', zdrowie:'🏃 Zdrowie', dom:'🏠 Dom', osobiste:'⭐ Osobiste', inne:'📌 Inne' };
+
+  let tasks = [], currentFilter = 'all', formOpen = false;
+
+  // ── NAVIGATION ──
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.getElementById('nav-' + name).classList.add('active');
+    if (name === 'stats') { updateCharts(); updateStreak(); }
+  }
+
+  // ── INSTALL BANNER ──
+  function showInstallBanner() {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true;
+    const dismissed = localStorage.getItem('flowday_banner_dismissed');
+    if (isIOS && !isStandalone && !dismissed) {
+      document.getElementById('installBanner').classList.add('show');
+    }
+  }
+  function dismissBanner() {
+    document.getElementById('installBanner').classList.remove('show');
+    localStorage.setItem('flowday_banner_dismissed', '1');
+  }
+
+  // ── INIT ──
+  function init() {
+    setDate(); load(); render(); showInstallBanner();
+  }
+
+  function setDate() {
+    const d = new Date();
+    const days = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+    const months = ['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+    document.getElementById('dateDay').textContent = d.getDate();
+    document.getElementById('dateInfo').textContent = `${days[d.getDay()]}, ${months[d.getMonth()]}`;
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) tasks = JSON.parse(raw);
+      const today = new Date().toDateString();
+      const saved = localStorage.getItem('flowday_date');
+      if (saved !== today) {
+        tasks.forEach(t => t.done = false);
+        localStorage.setItem('flowday_date', today);
+        save();
+      }
+    } catch(e) { tasks = []; }
+    if (!tasks.length) seedDefaults();
+  }
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+
+  function seedDefaults() {
+    tasks = [
+      { id:1, name:'Poranny spacer 20 min', cat:'zdrowie', pri:'wysoki', done:false },
+      { id:2, name:'Przejrzeć emaile', cat:'praca', pri:'wysoki', done:false },
+      { id:3, name:'Pić 2L wody', cat:'zdrowie', pri:'sredni', done:false },
+      { id:4, name:'Zadzwonić do klienta', cat:'praca', pri:'wysoki', done:false },
+      { id:5, name:'Przygotować obiad', cat:'dom', pri:'sredni', done:false },
+      { id:6, name:'Poczytać 30 min', cat:'osobiste', pri:'niski', done:false },
+    ];
+    save();
+  }
+
+  // ── FORM ──
+  function toggleForm() {
+    formOpen = !formOpen;
+    document.getElementById('addForm').classList.toggle('open', formOpen);
+    if (formOpen) setTimeout(() => document.getElementById('taskNameInput').focus(), 100);
+  }
+
+  function addTask() {
+    const name = document.getElementById('taskNameInput').value.trim();
+    if (!name) return;
+    tasks.push({ id:Date.now(), name, cat:document.getElementById('taskCatInput').value, pri:document.getElementById('taskPriInput').value, done:false });
+    save();
+    document.getElementById('taskNameInput').value = '';
+    document.getElementById('taskNameInput').focus();
+    render();
+    // Haptic feedback if available
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) {
+      t.done = !t.done; save(); render();
+      if (navigator.vibrate) navigator.vibrate(t.done ? [20,10,20] : 15);
+    }
+  }
+
+  function deleteTask(id, e) {
+    e.stopPropagation();
+    tasks = tasks.filter(t => t.id !== id);
+    save(); render();
+    if (navigator.vibrate) navigator.vibrate(40);
+  }
+
+  function filterCat(cat, el) {
+    currentFilter = cat;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderTasks();
+  }
+
+  // ── RENDER ──
+  function render() { renderTasks(); updateStats(); updateCharts(); updateStreak(); }
+
+  function renderTasks() {
+    const list = document.getElementById('taskList');
+    const visible = currentFilter === 'all' ? tasks : tasks.filter(t => t.cat === currentFilter);
+    if (!visible.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Brak zadań w tej kategorii.<br>Dodaj nowe klikając przycisk „Dodaj"!</div></div>`;
+      return;
+    }
+    list.innerHTML = visible.map((t,i) => `
+      <div class="task-card ${t.done?'done':''}" data-cat="${t.cat}" style="animation-delay:${i*0.04}s" onclick="toggleTask(${t.id})">
+        <div class="check-wrap" onclick="toggleTask(${t.id});event.stopPropagation()">
+          <input type="checkbox" class="check-input" ${t.done?'checked':''} readonly>
+          <div class="check-box">
+            <svg class="check-icon" width="12" height="10" viewBox="0 0 12 10" fill="none">
+              <path d="M1 5l3.5 4L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="task-info">
+          <div class="task-name">${escHtml(t.name)}</div>
+          <div class="task-meta">
+            <span class="task-cat-badge badge-${t.cat}">${CAT_LABELS[t.cat]||t.cat}</span>
+            <span class="task-pri">${t.pri==='wysoki'?'🔴':t.pri==='sredni'?'🟡':'🟢'}</span>
+          </div>
+        </div>
+        <button class="delete-btn" onclick="deleteTask(${t.id},event)">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function updateStats() {
+    const done = tasks.filter(t=>t.done).length, total = tasks.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statLeft').textContent = total-done;
+    document.getElementById('statPct').textContent = pct+'%';
+    document.getElementById('masterBar').style.width = pct+'%';
+    document.getElementById('barPct').textContent = pct+'%';
+    document.getElementById('heroMsg').textContent = MSGS[total===0?0:Math.min(Math.floor(pct/20),5)];
+  }
+
+  function updateCharts() {
+    const done = tasks.filter(t=>t.done).length, total = tasks.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const circ = 2*Math.PI*65;
+    const fill = document.getElementById('donutFill');
+    fill.style.strokeDasharray = circ;
+    fill.style.strokeDashoffset = circ - (pct/100)*circ;
+    document.getElementById('donutPct').textContent = pct+'%';
+    const cats = ['praca','zdrowie','dom','osobiste','inne'];
+    const catData = cats.map(c=>({ cat:c, total:tasks.filter(t=>t.cat===c).length, done:tasks.filter(t=>t.cat===c&&t.done).length })).filter(c=>c.total>0);
+    document.getElementById('donutLegend').innerHTML = catData.map(c=>`
+      <div class="legend-item">
+        <div class="legend-dot" style="background:${CAT_COLORS[c.cat]}"></div>
+        <div class="legend-name">${CAT_LABELS[c.cat]}</div>
+        <div class="legend-count" style="color:${CAT_COLORS[c.cat]}">${c.done}/${c.total}</div>
+      </div>
+    `).join('') || '<div style="color:var(--muted);font-size:0.8rem">Brak danych</div>';
+    document.getElementById('catBars').innerHTML = catData.length===0
+      ? '<div style="color:var(--muted);font-size:0.82rem;text-align:center;padding:16px">Dodaj zadania, aby zobaczyć wykres</div>'
+      : catData.map(c=>{ const p=c.total?Math.round(c.done/c.total*100):0; return `
+        <div>
+          <div class="cat-bar-head">
+            <span>${CAT_LABELS[c.cat]}</span>
+            <span style="color:var(--muted)">${c.done}/${c.total} · ${p}%</span>
+          </div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width:${p}%;background:${CAT_COLORS[c.cat]};box-shadow:0 0 8px ${CAT_COLORS[c.cat]}50"></div>
+          </div>
+        </div>
+      `}).join('');
+  }
+
+  function updateStreak() {
+    const done = tasks.filter(t=>t.done).length, total = tasks.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const cases = [
+      [0,0,'🌱','Zacznij swój dzień!','Dodaj pierwsze zadanie.'],
+      [1,1,'☕','Gotowy na starcie!','Odznacz pierwsze zadanie!'],
+      [2,24,'🚀','Ruszyłeś z miejsca!','Dobry początek!'],
+      [25,49,'⚡','Jesteś w akcji!','Połowa w zasięgu ręki!'],
+      [50,74,'🔥','Ponad połowa!','Niesamowity wynik!'],
+      [75,99,'🏅','Prawie na mecie!','Jeszcze kilka kroków!'],
+      [100,100,'🏆','Perfekcyjny dzień!','Gratulacje, mistrzu!']
+    ];
+    const [,,e,t,s] = cases.find(([lo,hi])=>(total===0?lo===0:pct>=lo&&pct<=hi)) || cases[0];
+    document.getElementById('streakEmoji').textContent = e;
+    document.getElementById('streakTitle').textContent = t;
+    document.getElementById('streakSub').textContent = s;
+  }
+
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  init();
+</script>
+</body>
+</html>
